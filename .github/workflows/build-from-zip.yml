@@ -1,0 +1,63 @@
+name: Build from ZIP
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: List files
+        run: ls -la
+
+      - name: Unzip the project
+        run: |
+          unzip -o linterna-pro-android.zip -d extracted
+          # Mueve el contenido a la raíz
+          if [ -d "extracted/linterna-pro" ]; then
+            cp -r extracted/linterna-pro/* .
+          elif [ -d "extracted/app" ]; then
+            cp -r extracted/* .
+          else
+            cp -r extracted/*/* . 2>/dev/null || cp -r extracted/* .
+          fi
+          echo "=== Contenido después de descomprimir ==="
+          ls -la
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew || true
+
+      - name: Build APK
+        run: |
+          if [ -f "./gradlew" ]; then
+            ./gradlew assembleDebug --no-daemon --stacktrace
+          else
+            gradle assembleDebug --no-daemon --stacktrace
+          fi
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            **/app-debug.apk
+          if-no-files-found: error
