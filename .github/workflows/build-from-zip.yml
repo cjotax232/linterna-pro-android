@@ -11,13 +11,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: List files
-        run: ls -la
-
       - name: Unzip the project
         run: |
           unzip -o linterna-pro-android.zip -d extracted
-          # Mueve el contenido a la raíz
           if [ -d "extracted/linterna-pro" ]; then
             cp -r extracted/linterna-pro/* .
           elif [ -d "extracted/app" ]; then
@@ -25,7 +21,7 @@ jobs:
           else
             cp -r extracted/*/* . 2>/dev/null || cp -r extracted/* .
           fi
-          echo "=== Contenido después de descomprimir ==="
+          echo "=== Archivos después de descomprimir ==="
           ls -la
 
       - name: Set up JDK 17
@@ -35,7 +31,9 @@ jobs:
           distribution: 'temurin'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
